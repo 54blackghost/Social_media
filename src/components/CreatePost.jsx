@@ -1,7 +1,114 @@
-import React from 'react'
+import React, { useState } from 'react'
+import { useMutation } from '@tanstack/react-query';
+import { supabase } from '../lib/supabase-client';
+
+
+//recuperations des donnees
+const createPost = async (posts, imageFile) => {
+
+    const filePath = `${posts.title}-${Date.now()}-${imageFile.name}`
+
+    const {error: uploadError} = await supabase.storage
+        .from('post-images')
+        .upload(filePath, imageFile )
+
+    if(uploadError) throw new Error(uploadError.message);
+
+    const {data: publicURLData} = supabase.storage
+        .from('post-images')
+        .getPublicUrl(filePath) 
+
+    const {data, error} = await supabase.
+        from('posts')
+        .insert({...posts, image_url: publicURLData.publicUrl});
+
+
+    if(error) throw new Error(error.message);
+
+
+    return data;
+};
+
+ 
 
 export const CreatePost = () => {
+    const [title, setTitle] = useState('');
+    const [content, setContent ] = useState('');
+    const [selectedFile, setSelectedFile ] = useState(null);
+
+    //creation des posts
+    const {mutate, isPending, isError} = useMutation({
+        mutationFn: (data) => createPost(data.posts, data.imageFile),
+        onSuccess: () => {
+            //reinitialiser le formulaire apres la publication
+            setTitle('');
+            setContent('');
+            setSelectedFile(null);
+        },
+        
+    });
+
+
+    const handleSubmit = (event) => {
+        event.preventDefault();
+        mutate({posts: {title, content}, imageFile: selectedFile});  
+    };
+
+    const handleFileChange = (e) => {
+        if (e.target.files && e.target.files[0]) {
+            // File handling can be added here.
+            setSelectedFile(e.target.files[0 ])
+        }
+    };
+
+
   return (
-    <div className='text-white'>CreatePost</div>
+        <form onSubmit={handleSubmit} className='max-w-2xl mx-auto space-y-4'>
+            {""}
+            <div>
+                {""}
+                <label htmlFor='title' className='block text-white  mb-2 font-medium'>Title</label>
+                <input 
+                    className='w-full text-white  border border-white/10 bg-transparent p-2 rounded'
+                    type='text' 
+                    id='title' 
+                    required
+                    onChange={(event) => setTitle(event.target.value)}
+                />
+            </div>
+            <div>
+                {""}
+                <label htmlFor='content' className='block text-white  mb-2 font-medium'>Content</label>
+                <textarea  
+                    className='w-full text-white  border border-white/10 bg-transparent p-2 rounded'
+                    id='content' 
+                    required 
+                    rows={5}
+                    onChange={(event) => setContent(event.target.value)}
+                />
+            </div>
+            <div>
+                {""}
+                <label htmlFor='image' className='block text-white  mb-2 font-medium'>Upload Image</label>
+                <input 
+                    className='w-full border text-white  border-white/10 bg-transparent p-2 rounded'
+                    id='image'
+                    type='file' 
+                    required 
+                    accept='image/*'
+                    onChange={handleFileChange}
+                />
+            </div>
+
+            <button 
+                type='submit ' 
+                className='bg-purple-500 text-white px-4 py-2 rounded cursor-pointer'
+            >
+                {isPending ?  'Creating...' : 'Create Post'}
+            </button>
+
+            {isError && <p className='text-red-500'> Error creating post.</p>}
+        </form>
   )
 }
+ 
