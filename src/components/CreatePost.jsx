@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { useMutation } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase-client';
+import { useAuth } from '../context/AuthContext';
 
 
 //recuperations des donnees
@@ -36,6 +37,9 @@ export const CreatePost = () => {
     const [content, setContent ] = useState('');
     const [selectedFile, setSelectedFile ] = useState(null);
 
+
+    const {user} = useAuth()
+
     //creation des posts
     const {mutate, isPending, isError} = useMutation({
         mutationFn: (data) => createPost(data.posts, data.imageFile),
@@ -51,7 +55,14 @@ export const CreatePost = () => {
 
     const handleSubmit = (event) => {
         event.preventDefault();
-        mutate({posts: {title, content}, imageFile: selectedFile});  
+        mutate({
+            posts: {
+                title, 
+                content, 
+                avatar_url:user?.user_metadata.avatar_url || null,
+            }, 
+            imageFile: selectedFile
+        });  
     };
 
     const handleFileChange = (e) => {

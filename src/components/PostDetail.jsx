@@ -1,6 +1,8 @@
 import React from 'react'
 import { supabase } from '../lib/supabase-client';
 import { useQuery } from '@tanstack/react-query';
+import { LikeButton } from './LikeButton';
+import { CommentSection } from './CommentSection';
 
 
 const fetchPostById = async (id ) => {
@@ -35,7 +37,7 @@ export const PostDetail = ({postId}) => {
         }
 
   return (
-    <div className='space-y-6'>
+    <div className='pt-10'>
         <h2 className='text-6xl font-bold mb-6 text-center bg-linear-to-r from-purple-500 to-pink-500 bg-clip-text text-transparent'>{data?.title}</h2>
         <img 
             src={data?.image_url} 
@@ -44,6 +46,9 @@ export const PostDetail = ({postId}) => {
         />
         <p className='text-gray-400'>{data?.content}</p>
         <p className='text-gray-500'>Posted on: {data?.created_at ? new Date(data.created_at).toLocaleDateString() : ''}</p>
+
+        <LikeButton postId={postId}/>
+        <CommentSection postId={postId}/>
     </div>
   )
 }
