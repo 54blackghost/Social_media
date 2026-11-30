@@ -1,7 +1,8 @@
-import React, { useState } from 'react'
+import  {  useState } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase-client';
+import { CommentItem } from './CommentItem';
 
 
 const createComment = async (newComment, postId, userId, author) => {
@@ -35,10 +36,11 @@ const fetchComments = async (postId) => {
         
 }
 
-export const CommentSection = (postId) => {
+export const CommentSection = ({postId}) => {
 
-    const [newCommentText, setNewCommentText] = useState();
+    const [newCommentText, setNewCommentText] = useState('');
     const {user} = useAuth();
+    const queryClient = useQueryClient();
 
      const {data : comments, isLoading, error } = useQuery({
            queryKey: ['comments', postId],
@@ -54,29 +56,60 @@ export const CommentSection = (postId) => {
                 user?.id,
                 user?.user_metadata?.user_name
             ),
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: ['comments', postId]})
+        }
     });
 
-    if(isLoading) {
-       return <div>Loading votes... </div>
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!newCommentText) return;
+        mutate({content: newCommentText, parent_comment_id: null});
+        setNewCommentText('');
+    };
+
+   
+
+    {/* Map of comments - organize replies - return tree*/}
+     const buildCommentTree = (flatComments) => {
+        const map = new Map();
+        const roots = [];
+
+        flatComments.forEach((comment) => {
+            map.set(comment.id, { ...comment, children: [] });
+        });
+
+        flatComments.forEach((comment) => {
+            const node = map.get(comment.id);
+            const parent = comment.parent_comment_id
+                ? map.get(comment.parent_comment_id)
+                : null;
+
+            if (parent) {
+                parent.children.push(node);
+            } else {
+                roots.push(node);
+            }
+        });
+
+        return roots;
+    };
+
+     if(isLoading) {
+       return <div>Loading comments... </div>
     }
 
     if (error) {
         return <div>Error: {error.message}</div>;
     }
 
-    
-    const buildCommentTree = (flatComment) => {};
 
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        if (!newCommentText) return;
-        mutate({content, parent_comment_id});
-        setNewCommentText('');
-    };
 
     
         const commentTree = comments ? buildCommentTree(comments) : [];
+        
         
   return (
     <div className='mt-6'>
@@ -110,8 +143,15 @@ export const CommentSection = (postId) => {
 
 
         {/*  comment display section */}
-        <div>
-            {commentTree}
+        <div className="space-y-4">
+            {commentTree.map((comment, key )=>{
+                console.log("Rendering comment:", comment);
+                return(
+                <CommentItem key={key} comment={comment} postId={postId} /> );
+                
+})}
+            
+            
         </div>
     </div>
   )

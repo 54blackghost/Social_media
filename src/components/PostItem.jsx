@@ -36,6 +36,14 @@ export const PostItem = ({post}) => {
                             className='w-full rounded-[20px] object-cover max-h-30 mx-auto'
                         />
                     </div>
+                     <div className="flex justify-around items-center">
+                        <span className="cursor-pointer h-10 w-12.5 px-1 flex items-center justify-center font-extrabold rounded-lg">
+                        ❤️ <span className="ml-2">{post.like_count ?? 0}</span>
+                        </span>
+                        <span className="cursor-pointer h-10 w-12.5 px-1 flex items-center justify-center font-extrabold rounded-lg">
+                        💬 <span className="ml-2">{post.comment_count ?? 0}</span>
+                        </span>
+                    </div>
                 </div>
             </Link>
         </div>
