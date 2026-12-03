@@ -1,14 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase-client";
-import { Link } from "react-router";
+import { Link } from "react-router-dom";
 
-/**
- * @typedef {Object} Community
- * @property {number} id
- * @property {string} name
- * @property {string} description
- * @property {string} created_at
- */
+
 
 export const fetchCommunities = async () => {
   const { data, error } = await supabase
