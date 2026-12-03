@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase-client';
 import { useAuth } from '../context/AuthContext';
+import { fetchCommunities } from './CommunityList';
 
 
 //recuperations des donnees
@@ -35,10 +36,17 @@ const createPost = async (posts, imageFile) => {
 export const CreatePost = () => {
     const [title, setTitle] = useState('');
     const [content, setContent ] = useState('');
+    const [communityId, setCommunityId] = useState(null);
     const [selectedFile, setSelectedFile ] = useState(null);
 
 
-    const {user} = useAuth()
+    const {user} = useAuth();
+
+
+    const { data: communities } = useQuery({
+    queryKey: ["communities"],
+    queryFn: fetchCommunities,
+  });
 
     //creation des posts
     const {mutate, isPending, isError} = useMutation({
@@ -60,10 +68,17 @@ export const CreatePost = () => {
                 title, 
                 content, 
                 avatar_url:user?.user_metadata.avatar_url || null,
+                community_id: communityId,
             }, 
             imageFile: selectedFile
         });  
     };
+
+
+    const handleCommunityChange = (e) => {
+        const value = e.target.value;
+        setCommunityId(value ? Number(value) : null);
+   };
 
     const handleFileChange = (e) => {
         if (e.target.files && e.target.files[0]) {
@@ -98,6 +113,20 @@ export const CreatePost = () => {
                     onChange={(event) => setContent(event.target.value)}
                 />
             </div>
+
+            <div>
+                <label htmlFor='community' className='block text-white  mb-2 font-medium'>Select Community</label>
+                <select id="community" className='text-white' onChange={handleCommunityChange}>
+                <option value={""} > -- Choose a Community -- </option>
+                {communities?.map((community, key) => (
+                    <option className='text-white' key={key} value={community.id}>
+                    {community.name}
+                    </option>
+                ))}
+                </select>
+            </div>
+
+
             <div>
                 {""}
                 <label htmlFor='image' className='block text-white  mb-2 font-medium'>Upload Image</label>
